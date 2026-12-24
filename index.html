@@ -159,6 +159,7 @@ function credit(who,n){
 }
 /* Un don groupé arrive en 1 annonce (submysterygift, avec le total) puis 1 message par sub (subgift).
    On crédite le total une seule fois, dans n'importe quel ordre d'arrivée. */
+let trimmed=0;
 function gift(who,n,batch,isBatch,tw){
   let add=n;
   if(batch){
@@ -166,7 +167,9 @@ function gift(who,n,batch,isBatch,tw){
     if(isBatch){add=b.total?0:Math.max(0,n-b.got);b.total=n;b.got=Math.max(b.got,n)}
     else if(b.total)add=0;
     else b.got+=n;
-    const ks=Object.keys(S.batches);if(ks.length>400)ks.sort((a,c)=>S.batches[a].t-S.batches[c].t).slice(0,100).forEach(k=>delete S.batches[k]);
+b.t=Date.now();
+    // on n'oublie un don groupé qu'une heure après son dernier message, sinon ses retardataires compteraient deux fois
+    if(b.t-trimmed>6e5){trimmed=b.t;for(const k in S.batches)if(b.t-S.batches[k].t>36e5)delete S.batches[k]}
   }
   dirty=true;
   if(!add)return;
