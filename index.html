@@ -212,9 +212,22 @@ function onLine(line){
   if(t.id){if(seen.has(t.id))return;seen.add(t.id);if(seen.size>5000)seen.delete(seen.values().next().value)}
   const login=t.login||'';
   const who={login,name:t['display-name']||login,anon:id.startsWith('anon')||login==='ananonymousgifter'||t['user-id']==='274598607'||!login};
+  // Pendant les promos, Twitch ou une marque ajoute des subs au don d'un viewer (« We added 2 Gift Subs to X's gift! »),
+  // avec le même identifiant que ce don. Le viewer ne les a pas offerts : pas de ticket, et son propre compte n'y touche pas.
+  const sys=(t['system-msg']||'').slice(0,300), helped=t['msg-param-gift-match-gifter-display-name']||'';
+  const bonus=login==='twitch'||/^We added \d+ Gift Subs? to /i.test(sys)||(t['msg-param-gift-match']==='bonus'&&helped&&helped.toLowerCase()!==who.name.toLowerCase());
   let batch=t['msg-param-community-gift-id']||t['msg-param-origin-id']||'';
-  if(batch.startsWith('da 39 a3 ee'))batch=''; // identifiant « vide » que Twitch met sur les dons à l'unité
-  gift(who,isBatch?Math.max(1,parseInt(t['msg-param-mass-gift-count'],10)||1):1,batch,isBatch,(t['system-msg']||'').slice(0,300));
+  if(batch.startsWith('da 39 a3 ee'))batch='';else if(batch)batch+='/'+login; // identifiant « vide » que Twitch met sur les dons à l'unité
+  if(bonus){
+    if(isBatch){
+      const b=batch&&Object.hasOwn(S.batches,batch)?S.batches[batch]:{got:0};
+      if(b.got&&!b.total)person(login,who.name).n-=b.got; // ses subs étaient arrivés avant cette annonce
+      if(batch)S.batches[batch]={got:0,total:1,t:Date.now()};
+      log('Subs bonus, sans ticket',sys);
+    }
+    return;
+  }
+  gift(who,isBatch?Math.max(1,parseInt(t['msg-param-mass-gift-count'],10)||1):1,batch,isBatch,sys);
 }
 let ws=null, tries=0, timer=0, alive=0, live=false, lostAt=0, wanted=false, blocked=false;
 // une page ouverte dans un aperçu (appli mobile, messagerie) peut interdire toute connexion : inutile d'insister
