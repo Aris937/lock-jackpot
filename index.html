@@ -160,6 +160,7 @@ function credit(who,n){
 /* Un don groupé arrive en 1 annonce (submysterygift, avec le total) puis 1 message par sub (subgift).
    On crédite le total une seule fois, dans n'importe quel ordre d'arrivée. */
 let trimmed=0;
+const owed=new Map(); // secours si Twitch envoie un don groupé sans identifiant : ses subs un par un sont déjà payés
 function gift(who,n,batch,isBatch,tw){
   let add=n;
   if(batch){
@@ -171,6 +172,8 @@ b.t=Date.now();
     // on n'oublie un don groupé qu'une heure après son dernier message, sinon ses retardataires compteraient deux fois
     if(b.t-trimmed>6e5){trimmed=b.t;for(const k in S.batches)if(b.t-S.batches[k].t>36e5)delete S.batches[k]}
   }
+  else if(isBatch)owed.set(who.login,{n,end:Date.now()+12e4});
+  else{const o=owed.get(who.login);if(o&&o.n>0&&Date.now()<o.end){o.n--;add=0}}
   dirty=true;
   if(!add)return;
   credit(who,add);
