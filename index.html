@@ -318,9 +318,10 @@ function keyed(box,items,make,update,anim){
 const text=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 const count={};
 function num(id,to){ // les compteurs montent au lieu de sauter
-  const c=count[id]||(count[id]={v:to});cancelAnimationFrame(c.f);const from=c.v,t0=performance.now();
+  const c=count[id]||(count[id]={v:to});cancelAnimationFrame(c.f);clearTimeout(c.end);const from=c.v,t0=performance.now();
   if(from===to||calm()||document.hidden){c.v=to;text($(id),nf(to));return}
   const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/400));c.v=k===1?to:Math.round(from+(to-from)*(1-(1-k)**3));text($(id),nf(c.v));if(k<1)c.f=requestAnimationFrame(step)};c.f=requestAnimationFrame(step);
+  clearTimeout(c.end);c.end=setTimeout(()=>{cancelAnimationFrame(c.f);c.v=to;text($(id),nf(to))},600); // fenêtre masquée : pas d'animation, mais le bon chiffre
 }
 function render(anim=true){
   const l=pool(),total=l.reduce((s,p)=>s+p.n,0),q=$('find').value.trim().toLowerCase();
